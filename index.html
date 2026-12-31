@@ -14,18 +14,18 @@
             box-sizing: border-box;
         }
 
-        /* Theme custom properties and scale baseline (1 = 100%) */
+        /* Theme custom properties and enlarged default scale baseline (1 = 100%) */
         :root {
             --bg-color: #a8b89f;
             --fg-color: #000000;
             --clock-scale: 1;
-            /* Balanced large numerals with clear colon spacing */
-            --main-font-size: clamp(120px, 27vw, 340px);
-            --digit-slot-width: calc(var(--main-font-size) * 0.88);
+            /* Significantly larger default numeral size with generous colon spacing */
+            --main-font-size: clamp(140px, 32vw, 420px);
+            --digit-slot-width: calc(var(--main-font-size) * 0.90);
             --colon-slot-width: calc(var(--main-font-size) * 0.24);
             --colon-gap-x: calc(var(--main-font-size) * 0.08);
-            --sub-font-size: clamp(50px, 11vw, 130px);
-            --date-font-size: clamp(18px, 3.2vw, 38px);
+            --sub-font-size: clamp(58px, 13vw, 155px);
+            --date-font-size: clamp(20px, 3.6vw, 44px);
         }
 
         html, body {
@@ -95,7 +95,7 @@
             flex-direction: row;
             align-items: stretch;
             justify-content: center;
-            gap: clamp(12px, 2.2vw, 32px);
+            gap: clamp(12px, 2.2vw, 34px);
             overflow: visible;
             transform: scale(var(--clock-scale));
             transform-origin: center center;
@@ -794,13 +794,13 @@
                     </div>
                 </div>
 
-                <!-- Scale slider (50% - 120%, calibrated at 100%) -->
+                <!-- Expanded scale slider (50% - 150%, calibrated at 100%) -->
                 <div class="field-group">
                     <div class="slider-header">
                         <label for="scaleSlider" class="field-label">表示サイズ</label>
                         <span id="scaleValueText" class="scale-readout">100%</span>
                     </div>
-                    <input type="range" id="scaleSlider" class="range-slider" min="50" max="120" step="1" value="100">
+                    <input type="range" id="scaleSlider" class="range-slider" min="50" max="150" step="1" value="100">
                     <button id="resetScaleBtn" class="sub-btn" type="button">100%に戻す</button>
                 </div>
 
@@ -981,7 +981,7 @@
                         state.showSeconds = parsed.showSeconds;
                     }
                     if (typeof parsed.clockScale === 'number' && Number.isFinite(parsed.clockScale)) {
-                        state.clockScale = Math.max(50, Math.min(120, Math.round(parsed.clockScale)));
+                        state.clockScale = Math.max(50, Math.min(150, Math.round(parsed.clockScale)));
                     }
                     if (typeof parsed.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.bgColor)) {
                         state.bgColor = parsed.bgColor;
@@ -1006,7 +1006,7 @@
 
             function applyScale(percent, persist = true) {
                 const n = Number(percent);
-                const clamped = Number.isFinite(n) ? Math.max(50, Math.min(120, Math.round(n))) : DEFAULTS.clockScale;
+                const clamped = Number.isFinite(n) ? Math.max(50, Math.min(150, Math.round(n))) : DEFAULTS.clockScale;
                 state.clockScale = clamped;
                 scaleSlider.value = String(clamped);
                 scaleValueText.textContent = `${clamped}%`;
