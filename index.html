@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Minimal Countdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-color: #a8b89f;
+      --text-color: #000000;
+      --ui-scale: 1;
+      --base-font: clamp(140px, 32vw, 420px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Antonio', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Main Stage */
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .clock-wrapper {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform: scale(var(--ui-scale));
+      transform-origin: center center;
+      transition: transform 0.15s ease-out;
+      overflow: visible;
+      padding: 0.08em 0.12em;
+    }
+
+    .main-digits {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--base-font);
+      font-weight: 700;
+      line-height: 0.98;
+      letter-spacing: 0;
+      padding-bottom: 0.04em;
+      overflow: visible;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .digit-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 0.56em;
+      text-align: center;
+      overflow: visible;
+    }
+
+    .colon-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 0.28em;
+      margin: 0 0.06em;
+      transform: translateY(-0.04em);
+      overflow: visible;
+    }
+
+    .sub-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-left: 0.12em;
+      height: calc(var(--base-font) * 0.86);
+      padding-bottom: calc(var(--base-font) * 0.04);
+      overflow: visible;
+    }
+
+    #dateBadge {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      font-size: calc(var(--base-font) * 0.115);
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    #secondsSlot {
+      display: inline-flex;
+      align-items: baseline;
+      font-size: calc(var(--base-font) * 0.36);
+      font-weight: 700;
+      line-height: 0.92;
+      overflow: visible;
+    }
+
+    #secondsSlot .sec-digit {
+      display: inline-flex;
+      justify-content: center;
+      width: 0.54em;
+      overflow: visible;
+    }
+
+    #secondsSlot.hidden-keep-space {
+      visibility: hidden;
+    }
+
+    /* Floating Top-Left Single Close/Reset Button */
+    #topCloseResetBtn {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: calc(16px + env(safe-area-inset-left));
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--text-color);
+      font-size: 22px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 500;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    #topCloseResetBtn:hover {
+      background: rgba(255, 255, 255, 0.36);
+    }
+
+    #topCloseResetBtn:active {
+      transform: scale(0.94);
+    }
+
+    /* Bottom-Right Controls */
+    .controls-bar {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      right: calc(16px + env(safe-area-inset-right));
+      display: flex;
+      gap: 10px;
+      z-index: 500;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--text-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.36);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Edge-to-Edge Settings Modal Overlay (Fixes iOS safe-area side margins) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      min-width: 100%;
+      min-height: 100%;
+      margin: 0;
+      border: none;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding:
+        calc(16px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(16px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(92vw, 440px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.94);
+      color: #111111;
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.06);
+      color: #111;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .setting-group {
+      margin-bottom: 18px;
+    }
+
+    .setting-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #222;
+    }
+
+    .time-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .time-inputs label {
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      color: #555;
+      gap: 4px;
+    }
+
+    .time-inputs input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: #111111;
+      color: #ffffff;
+      border-color: #111111;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-switch {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider-switch::before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider-switch {
+      background-color: #111111;
+    }
+
+    .switch input:checked + .slider-switch::before {
+      transform: translateX(20px);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #111111;
+      margin: 6px 0;
+    }
+
+    .color-pickers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .color-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .color-box input[type="color"] {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: #666;
+      text-align: center;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <button id="topCloseResetBtn" type="button" aria-label="リセットまたは停止">×</button>
+
+    <div class="clock-wrapper" id="clockWrapper">
+      <div class="main-digits" id="mainDigits">
+        <span class="digit-slot" id="d1">0</span>
+        <span class="digit-slot" id="d2">0</span>
+        <span class="colon-slot">:</span>
+        <span class="digit-slot" id="d3">0</span>
+        <span class="digit-slot" id="d4">0</span>
+      </div>
+      <div class="sub-column" id="subColumn">
+        <div id="dateBadge">--日(-)</div>
+        <div id="secondsSlot">
+          <span class="sec-digit" id="s1">0</span>
+          <span class="sec-digit" id="s2">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="全画面切替">
+        <svg viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="設定を開く">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">カウントダウン設定</div>
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">タイマー時間（時・分・秒）</div>
+        <div class="time-inputs">
+          <label>時間
+            <input type="number" id="inputHours" min="0" max="99" value="23" />
+          </label>
+          <label>分
+            <input type="number" id="inputMinutes" min="0" max="59" value="15" />
+          </label>
+          <label>秒
+            <input type="number" id="inputSeconds" min="0" max="59" value="0" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="startPauseBtn" type="button">開始 / 一時停止</button>
+          <button class="btn" id="applyResetBtn" type="button">時間を適用</button>
+        </div>
+      </div>
+
+      <div class="setting-group toggle-row">
+        <span style="font-size:14px; font-weight:600;">秒数を表示する（時間表示時）</span>
+        <label class="switch">
+          <input type="checkbox" id="showSecondsToggle" checked />
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>表示サイズ</span>
+          <span id="scaleValue">100%</span>
+        </div>
+        <input type="range" id="scaleSlider" min="50" max="150" step="1" value="100" />
+        <button class="btn" id="resetScaleBtn" type="button" style="width:100%;">100%に戻す</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">カラー設定</div>
+        <div class="color-pickers">
+          <label class="color-box">
+            <span>背景色</span>
+            <input type="color" id="bgColorPicker" value="#a8b89f" />
+          </label>
+          <label class="color-box">
+            <span>文字色</span>
+            <input type="color" id="textColorPicker" value="#000000" />
+          </label>
+        </div>
+        <div class="presets">
+          <button class="preset-btn" type="button" data-bg="#a8b89f" data-text="#000000" style="background:#a8b89f; color:#000;">セージ</button>
+          <button class="preset-btn" type="button" data-bg="#141414" data-text="#f5f5f5" style="background:#141414; color:#fff;">ダーク</button>
+          <button class="preset-btn" type="button" data-bg="#e6dfd3" data-text="#222222" style="background:#e6dfd3; color:#222;">サンド</button>
+          <button class="preset-btn" type="button" data-bg="#f5f5f3" data-text="#111111" style="background:#f5f5f3; color:#111;">ホワイト</button>
+        </div>
+      </div>
+
+      <div class="status-note">Space: 開始/停止 ・ R: リセット ・ Esc: 設定を閉じる</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'minimal_countdown_v8';
+    const DAYS_JP = ['日', '月', '火', '水', '木', '金', '土'];
+
+    const defaultState = {
+      durationSec: 23 * 3600 + 15 * 60,
+      remainingSec: 23 * 3600 + 15 * 60,
+      running: false,
+      endTimeMs: null,
+      showSecondsInHourMode: true,
+      scalePercent: 100,
+      bgColor: '#a8b89f',
+      textColor: '#000000'
+    };
+
+    let state = loadState();
+    let timerId = null;
+
+    const d1 = document.getElementById('d1');
+    const d2 = document.getElementById('d2');
+    const d3 = document.getElementById('d3');
+    const d4 = document.getElementById('d4');
+    const s1 = document.getElementById('s1');
+    const s2 = document.getElementById('s2');
+    const secondsSlot = document.getElementById('secondsSlot');
+    const dateBadge = document.getElementById('dateBadge');
+
+    const modalOverlay = document.getElementById('modalOverlay');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+    const topCloseResetBtn = document.getElementById('topCloseResetBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    const inputHours = document.getElementById('inputHours');
+    const inputMinutes = document.getElementById('inputMinutes');
+    const inputSeconds = document.getElementById('inputSeconds');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const applyResetBtn = document.getElementById('applyResetBtn');
+
+    const showSecondsToggle = document.getElementById('showSecondsToggle');
+    const scaleSlider = document.getElementById('scaleSlider');
+    const scaleValue = document.getElementById('scaleValue');
+    const resetScaleBtn = document.getElementById('resetScaleBtn');
+    const bgColorPicker = document.getElementById('bgColorPicker');
+    const textColorPicker = document.getElementById('textColorPicker');
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaultState, ...parsed };
+        if (merged.running && merged.endTimeMs) {
+          const left = Math.max(0, Math.round((merged.endTimeMs - Date.now()) / 1000));
+          merged.remainingSec = left;
+          if (left === 0) {
+            merged.running = false;
+            merged.endTimeMs = null;
+          }
+        }
+        return merged;
+      } catch {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function pad2(n) {
+      return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    }
+
+    function updateDateBadge() {
+      const now = new Date();
+      dateBadge.textContent = `${now.getDate()}日(${DAYS_JP[now.getDay()]})`;
+    }
+
+    function applyThemeAndScale() {
+      document.documentElement.style.setProperty('--bg-color', state.bgColor);
+      document.documentElement.style.setProperty('--text-color', state.textColor);
+      document.documentElement.style.setProperty('--ui-scale', String(state.scalePercent / 100));
+      scaleSlider.value = state.scalePercent;
+      scaleValue.textContent = `${state.scalePercent}%`;
+      bgColorPicker.value = state.bgColor;
+      textColorPicker.value = state.textColor;
+      showSecondsToggle.checked = Boolean(state.showSecondsInHourMode);
+    }
+
+    function syncInputsFromDuration() {
+      const total = state.durationSec;
+      inputHours.value = Math.floor(total / 3600);
+      inputMinutes.value = Math.floor((total % 3600) / 60);
+      inputSeconds.value = total % 60;
+    }
+
+    function renderClock() {
+      const total = Math.max(0, state.remainingSec);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+
+      if (hrs > 0) {
+        const hh = pad2(hrs);
+        const mm = pad2(mins);
+        const ss = pad2(secs);
+        d1.textContent = hh[0];
+        d2.textContent = hh[1];
+        d3.textContent = mm[0];
+        d4.textContent = mm[1];
+        s1.textContent = ss[0];
+        s2.textContent = ss[1];
+        secondsSlot.classList.toggle('hidden-keep-space', !state.showSecondsInHourMode);
+      } else {
+        const mm = pad2(mins);
+        const ss = pad2(secs);
+        d1.textContent = mm[0];
+        d2.textContent = mm[1];
+        d3.textContent = ss[0];
+        d4.textContent = ss[1];
+        secondsSlot.classList.add('hidden-keep-space');
+      }
+
+      updateDateBadge();
+    }
+
+    function tick() {
+      if (!state.running || !state.endTimeMs) return;
+      const left = Math.max(0, Math.round((state.endTimeMs - Date.now()) / 1000));
+      state.remainingSec = left;
+      if (left <= 0) {
+        state.running = false;
+        state.endTimeMs = null;
+        stopLoop();
+        saveState();
+      }
+      renderClock();
+    }
+
+    function startLoop() {
+      stopLoop();
+      timerId = setInterval(tick, 250);
+    }
+
+    function stopLoop() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function toggleStartPause() {
+      if (state.running) {
+        tick();
+        state.running = false;
+        state.endTimeMs = null;
+        stopLoop();
+      } else {
+        if (state.remainingSec <= 0) {
+          state.remainingSec = state.durationSec;
+        }
+        state.running = true;
+        state.endTimeMs = Date.now() + state.remainingSec * 1000;
+        startLoop();
+      }
+      saveState();
+      renderClock();
+    }
+
+    function resetTimer() {
+      state.running = false;
+      state.endTimeMs = null;
+      state.remainingSec = state.durationSec;
+      stopLoop();
+      saveState();
+      renderClock();
+    }
+
+    function applyDurationInputs() {
+      const h = Math.max(0, Math.min(99, parseInt(inputHours.value, 10) || 0));
+      const m = Math.max(0, Math.min(59, parseInt(inputMinutes.value, 10) || 0));
+      const s = Math.max(0, Math.min(59, parseInt(inputSeconds.value, 10) || 0));
+      state.durationSec = h * 3600 + m * 60 + s;
+      state.remainingSec = state.durationSec;
+      state.running = false;
+      state.endTimeMs = null;
+      stopLoop();
+      syncInputsFromDuration();
+      saveState();
+      renderClock();
+    }
+
+    function openModal() {
+      syncInputsFromDuration();
+      modalOverlay.classList.add('open');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('open');
+    }
+
+    // Events
+    settingsBtn.addEventListener('click', openModal);
+    modalCloseBtn.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    topCloseResetBtn.addEventListener('click', () => {
+      if (modalOverlay.classList.contains('open')) {
+        closeModal();
+      } else {
+        resetTimer();
+      }
+    });
+
+    startPauseBtn.addEventListener('click', toggleStartPause);
+    applyResetBtn.addEventListener('click', applyDurationInputs);
+
+    showSecondsToggle.addEventListener('change', () => {
+      state.showSecondsInHourMode = showSecondsToggle.checked;
+      saveState();
+      renderClock();
+    });
+
+    scaleSlider.addEventListener('input', () => {
+      state.scalePercent = parseInt(scaleSlider.value, 10);
+      applyThemeAndScale();
+      saveState();
+    });
+
+    resetScaleBtn.addEventListener('click', () => {
+      state.scalePercent = 100;
+      applyThemeAndScale();
+      saveState();
+    });
+
+    bgColorPicker.addEventListener('input', () => {
+      state.bgColor = bgColorPicker.value;
+      applyThemeAndScale();
+      saveState();
+    });
+
+    textColorPicker.addEventListener('input', () => {
+      state.textColor = textColorPicker.value;
+      applyThemeAndScale();
+      saveState();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.bgColor = btn.dataset.bg;
+        state.textColor = btn.dataset.text;
+        applyThemeAndScale();
+        saveState();
+      });
+    });
+
+    fullscreenBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {}
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleStartPause();
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetTimer();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    // Init
+    applyThemeAndScale();
+    syncInputsFromDuration();
+    renderClock();
+    if (state.running) startLoop();
+  </script>
+</body>
+</html>
